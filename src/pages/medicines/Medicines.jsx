@@ -175,7 +175,7 @@ const Medicines = () => {
                           {medicine.image && (
                             <img
                               className="h-10 w-10 rounded-lg object-cover mr-3"
-                              src={`http://localhost:5000/${medicine.image.replace('src\\', '').replace('src/', '').replace(/\\/g, '/')}`}
+                              src={`${process.env.REACT_APP_API_URL.replace('/api', '')}/${medicine.image.replace('src\\', '').replace('src/', '').replace(/\\/g, '/')}`}
                               alt={medicine.name}
                             />
                           )}

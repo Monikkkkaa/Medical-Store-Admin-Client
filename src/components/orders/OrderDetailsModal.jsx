@@ -82,7 +82,7 @@ const OrderDetailsModal = ({ order, isOpen, onClose }) => {
                   <div className="flex items-center space-x-4">
                     {item.medicine?.image ? (
                       <img
-                        src={`http://localhost:5000/${item.medicine.image.replace('src\\', '').replace('src/', '').replace(/\\/g, '/')}`}
+                        src={`https://medical-store-admin-server.onrender.com/${item.medicine.image.replace('src\\', '').replace('src/', '').replace(/\\/g, '/')}`}
                         alt={item.medicine?.name || item.name}
                         className="w-16 h-16 object-cover rounded-lg"
                         onError={(e) => {

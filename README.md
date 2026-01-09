@@ -46,7 +46,7 @@ A modern React.js frontend for the Medical Store Admin Panel with Tailwind CSS a
 3. **Environment Setup**
    - Update `.env` file if needed:
    ```env
-   REACT_APP_API_URL=http://localhost:5000/api
+   REACT_APP_API_URL=https://medical-store-admin-server.onrender.com/api
    ```
 
 4. **Start the development server**
