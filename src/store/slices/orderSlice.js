@@ -12,6 +12,17 @@ export const fetchOrders = createAsyncThunk(
   }
 );
 
+export const fetchOrderById = createAsyncThunk(
+  'orders/fetchOrderById',
+  async (orderId, { rejectWithValue }) => {
+    try {
+      return await orderService.getOrderById(orderId);
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch order details');
+    }
+  }
+);
+
 export const updateOrderStatus = createAsyncThunk(
   'orders/updateStatus',
   async ({ id, status }, { rejectWithValue }) => {
@@ -38,6 +49,7 @@ const orderSlice = createSlice({
   name: 'orders',
   initialState: {
     orders: [],
+    selectedOrder: null,
     pagination: null,
     stats: null,
     recentOrders: [],
@@ -62,6 +74,9 @@ const orderSlice = createSlice({
       .addCase(fetchOrders.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+      .addCase(fetchOrderById.fulfilled, (state, action) => {
+        state.selectedOrder = action.payload.order;
       })
       .addCase(updateOrderStatus.fulfilled, (state, action) => {
         const index = state.orders.findIndex(order => order._id === action.payload.order._id);

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 import { Search, Plus, Edit, Trash2, AlertTriangle } from 'lucide-react';
 import { fetchMedicines, createMedicine, updateMedicine, deleteMedicine } from '../../store/slices/medicineSlice';
 import MedicineForm from '../../components/medicines/MedicineForm';
@@ -10,12 +11,20 @@ import toast from 'react-hot-toast';
 
 const Medicines = () => {
   const dispatch = useDispatch();
+  const location = useLocation();
   const { medicines, pagination, loading } = useSelector((state) => state.medicines);
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [editingMedicine, setEditingMedicine] = useState(null);
   const [showLowStock, setShowLowStock] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('filter') === 'lowstock') {
+      setShowLowStock(true);
+    }
+  }, [location]);
 
   useEffect(() => {
     dispatch(fetchMedicines({ 
@@ -71,6 +80,18 @@ const Medicines = () => {
     setCurrentPage(page);
   };
 
+  const handleLowStockToggle = (checked) => {
+    setShowLowStock(checked);
+    setCurrentPage(1);
+  };
+
+  // Sort medicines to show low stock items first
+  const sortedMedicines = [...medicines].sort((a, b) => {
+    if (a.quantity < 10 && b.quantity >= 10) return -1;
+    if (a.quantity >= 10 && b.quantity < 10) return 1;
+    return 0;
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -83,6 +104,15 @@ const Medicines = () => {
           <span>Add Medicine</span>
         </button>
       </div>
+
+      {showLowStock && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-center">
+            <AlertTriangle className="text-red-500 mr-2" size={20} />
+            <span className="text-red-700 font-medium">Showing medicines with low stock </span>
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <div className="mb-4 flex flex-col sm:flex-row gap-4">
@@ -100,7 +130,7 @@ const Medicines = () => {
             <input
               type="checkbox"
               checked={showLowStock}
-              onChange={(e) => setShowLowStock(e.target.checked)}
+              onChange={(e) => handleLowStockToggle(e.target.checked)}
               className="rounded"
             />
             <span className="text-sm text-gray-700">Show Low Stock Only</span>
@@ -138,8 +168,8 @@ const Medicines = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {medicines.map((medicine) => (
-                    <tr key={medicine._id}>
+                  {sortedMedicines.map((medicine) => (
+                    <tr key={medicine._id} className={medicine.quantity < 10 ? 'bg-red-50' : ''}>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           {medicine.image && (
@@ -150,30 +180,34 @@ const Medicines = () => {
                             />
                           )}
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{medicine.name}</div>
-                            <div className="text-sm text-gray-500">{medicine.description?.substring(0, 50)}...</div>
+                            <div className={`text-sm font-medium ${medicine.quantity < 10 ? 'text-red-900' : 'text-gray-900'}`}>
+                              {medicine.name}
+                            </div>
+                            <div className={`text-sm ${medicine.quantity < 10 ? 'text-red-600' : 'text-gray-500'}`}>
+                              {medicine.description?.substring(0, 50)}...
+                            </div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className={`px-6 py-4 whitespace-nowrap text-sm ${medicine.quantity < 10 ? 'text-red-600' : 'text-gray-500'}`}>
                         {medicine.manufacturer || 'N/A'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <span className={`text-sm font-medium ${
-                            medicine.isLowStock ? 'text-red-600' : 'text-gray-900'
+                          <span className={`text-sm font-bold ${
+                            medicine.quantity < 10 ? 'text-red-700' : 'text-gray-900'
                           }`}>
                             {medicine.quantity}
                           </span>
-                          {medicine.isLowStock && (
-                            <AlertTriangle className="ml-1 text-red-500" size={16} />
+                          {medicine.quantity < 10 && (
+                            <AlertTriangle className="ml-2 text-red-500" size={16} />
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className={`px-6 py-4 whitespace-nowrap text-sm ${medicine.quantity < 10 ? 'text-red-700 font-medium' : 'text-gray-900'}`}>
                         {formatCurrency(medicine.price)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className={`px-6 py-4 whitespace-nowrap text-sm ${medicine.quantity < 10 ? 'text-red-600' : 'text-gray-500'}`}>
                         {formatDate(medicine.expiryDate)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">

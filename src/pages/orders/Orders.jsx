@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Search, Eye } from 'lucide-react';
-import { fetchOrders, updateOrderStatus } from '../../store/slices/orderSlice';
+import { fetchOrders, updateOrderStatus, fetchOrderById } from '../../store/slices/orderSlice';
 import Loader from '../../components/common/Loader';
 import Pagination from '../../components/common/Pagination';
+import OrderDetailsModal from '../../components/orders/OrderDetailsModal';
 import { formatDate, formatCurrency, getStatusColor } from '../../utils/helpers';
 import { ORDER_STATUS } from '../../utils/constants';
 import toast from 'react-hot-toast';
 
 const Orders = () => {
   const dispatch = useDispatch();
-  const { orders, pagination, loading } = useSelector((state) => state.orders);
+  const { orders, pagination, loading, selectedOrder } = useSelector((state) => state.orders);
   const [currentPage, setCurrentPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     dispatch(fetchOrders({ 
@@ -27,6 +29,15 @@ const Orders = () => {
       toast.success('Order status updated successfully');
     } catch (error) {
       toast.error(error);
+    }
+  };
+
+  const handleViewOrder = async (orderId) => {
+    try {
+      await dispatch(fetchOrderById(orderId)).unwrap();
+      setIsModalOpen(true);
+    } catch (error) {
+      toast.error('Failed to fetch order details');
     }
   };
 
@@ -119,7 +130,11 @@ const Orders = () => {
                         {formatDate(order.bookingDate)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button className="text-primary-600 hover:text-primary-900">
+                        <button 
+                          onClick={() => handleViewOrder(order._id)}
+                          className="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="View Order Details"
+                        >
                           <Eye size={16} />
                         </button>
                       </td>
@@ -133,6 +148,12 @@ const Orders = () => {
           </>
         )}
       </div>
+
+      <OrderDetailsModal 
+        order={selectedOrder}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+      />
     </div>
   );
 };
